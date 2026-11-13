@@ -14,6 +14,8 @@
  */
 
 import cors from '@fastify/cors';
+import config from '../config.js';
+import { createTokenBucket, getClientIp } from '../lib/rate-limit.js';
 import { scheduleRepository } from '../repositories/schedule.repo.js';
 import { bannerRepository, normalizeBanner } from '../repositories/banner.repo.js';
 import { computeStatus } from '../lib/schedule-status.js';
@@ -29,6 +31,36 @@ export default async function publicRoutes(fastify) {
     methods: ['GET', 'HEAD', 'OPTIONS'],
     credentials: false,
     maxAge: 86400
+  });
+
+  // Se registra después de CORS para que incluso los 429 incluyan las
+  // cabeceras Access-Control-Allow-* cuando el sitio consulta desde otro origen.
+  const publicBucket = createTokenBucket({
+    ratePerMinute: config.rateLimit.publicApi.ratePerMinute,
+    burst: config.rateLimit.publicApi.burst
+  });
+
+  fastify.addHook('onClose', async () => {
+    publicBucket.close();
+  });
+
+  fastify.addHook('onRequest', async (request, reply) => {
+    if (request.method === 'OPTIONS') return;
+
+    const pathname = request.url.split('?')[0];
+    if (!pathname.startsWith('/api/public/')) return;
+
+    const result = publicBucket.consume(getClientIp(request));
+    reply.header('X-RateLimit-Limit', config.rateLimit.publicApi.burst);
+    reply.header('X-RateLimit-Remaining', result.remaining);
+
+    if (!result.allowed) {
+      reply.header('Retry-After', String(result.retryAfterSeconds));
+      return reply.code(429).send({
+        error: 'demasiadas_peticiones',
+        message: 'Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.'
+      });
+    }
   });
 
   fastify.get('/api/public/site-config', async (request, reply) => {

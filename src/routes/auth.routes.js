@@ -28,7 +28,7 @@ export default async function authRoutes(fastify) {
 
   fastify.get(
     '/auth/google/callback',
-    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    { config: { rateLimit: config.rateLimit.googleAuth } },
     async (request, reply) => {
       let profile;
 

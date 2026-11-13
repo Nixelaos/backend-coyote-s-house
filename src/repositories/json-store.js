@@ -61,29 +61,49 @@ async function writeAtomic(filePath, data) {
  */
 export function createJsonRepository({ filePath, normalize }) {
   const apply = typeof normalize === 'function' ? normalize : (value) => value;
+  let hasCache = false;
+  let cachedValue = null;
+  let pendingRead = null;
+
+  async function readFromDisk() {
+    const raw = await fs.readFile(filePath, 'utf8');
+
+    try {
+      const parsed = apply(JSON.parse(raw));
+      cachedValue = parsed;
+      hasCache = true;
+      return parsed;
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        // Un JSON dañado se informa con un código propio y sin sobrescribir
+        // el archivo: todavía puede repararse a mano.
+        const wrapped = new Error(`El archivo ${path.basename(filePath)} tiene JSON inválido.`);
+        wrapped.code = 'ECORRUPTJSON';
+        wrapped.cause = error;
+        throw wrapped;
+      }
+      throw error;
+    }
+  }
 
   return {
     async get() {
-      const raw = await fs.readFile(filePath, 'utf8');
+      if (hasCache) return cachedValue;
 
-      try {
-        return apply(JSON.parse(raw));
-      } catch (error) {
-        if (error instanceof SyntaxError) {
-          // Un JSON dañado se informa con un código propio y sin sobrescribir
-          // el archivo: todavía puede repararse a mano.
-          const wrapped = new Error(`El archivo ${path.basename(filePath)} tiene JSON inválido.`);
-          wrapped.code = 'ECORRUPTJSON';
-          wrapped.cause = error;
-          throw wrapped;
-        }
-        throw error;
+      if (!pendingRead) {
+        pendingRead = readFromDisk().finally(() => {
+          pendingRead = null;
+        });
       }
+
+      return pendingRead;
     },
 
     async save(data) {
       const normalized = apply(data);
       await enqueueWrite(filePath, () => writeAtomic(filePath, normalized));
+      cachedValue = normalized;
+      hasCache = true;
       return normalized;
     }
   };

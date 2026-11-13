@@ -59,7 +59,20 @@ const config = {
     adminPublic: path.join(ROOT_DIR, 'public', 'admin')
   },
 
-  timezone: 'America/Santiago'
+  timezone: 'America/Santiago',
+
+  rateLimit: {
+    // API pública: 60 req/min sostenidas con ráfaga de 20 (Token Bucket).
+    publicApi: {
+      ratePerMinute: 60,
+      burst: 20
+    },
+    // Panel de administración (uso de una persona, con margen por si hay latencia).
+    adminRead: { max: 20, timeWindow: '1 minute' },
+    adminWrite: { max: 10, timeWindow: '1 minute' },
+    googleAuth: { max: 10, timeWindow: '5 minutes' },
+    adminStatic: { max: 60, timeWindow: '1 minute' }
+  }
 };
 
 /**

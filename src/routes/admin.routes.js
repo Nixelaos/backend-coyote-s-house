@@ -13,9 +13,10 @@ import { computeStatus } from '../lib/schedule-status.js';
 import { DEFAULT_SCHEDULE, DEFAULT_BANNER } from '../lib/defaults.js';
 import { scheduleBodySchema, validateScheduleRules } from '../schemas/schedule.schema.js';
 import { bannerBodySchema, validateBannerRules } from '../schemas/banner.schema.js';
+import config from '../config.js';
 
-/** Cupo de escrituras: generoso para una persona, ajustado para un bot. */
-const WRITE_RATE_LIMIT = { max: 30, timeWindow: '1 minute' };
+/** Cupo de escrituras: pensado para una persona, con margen por latencia. */
+const WRITE_RATE_LIMIT = config.rateLimit.adminWrite;
 
 /** Respuesta 400 uniforme para los errores de reglas de negocio. */
 function sendValidationError(reply, errors) {

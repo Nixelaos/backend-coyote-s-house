@@ -11,6 +11,7 @@ import fp from 'fastify-plugin';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import config from '../config.js';
+import { getClientIp } from '../lib/rate-limit.js';
 
 async function securityPlugin(fastify) {
   await fastify.register(helmet, {
@@ -39,14 +40,31 @@ async function securityPlugin(fastify) {
     hsts: config.isProduction ? { maxAge: 15552000, includeSubDomains: true } : false
   });
 
+  // Asigna límites diferenciados antes de que @fastify/rate-limit envuelva las
+  // rutas (incluye /auth/google creado por @fastify/oauth2 y los estáticos de /admin/).
+  fastify.addHook('onRoute', (routeOptions) => {
+    if (routeOptions.config?.rateLimit) return;
+
+    if (routeOptions.url === '/auth/google') {
+      routeOptions.config = { ...routeOptions.config, rateLimit: config.rateLimit.googleAuth };
+    } else if (routeOptions.url === '/admin' || routeOptions.url?.startsWith('/admin/')) {
+      routeOptions.config = { ...routeOptions.config, rateLimit: config.rateLimit.adminStatic };
+    }
+  });
+
   await fastify.register(rateLimit, {
     global: true,
-    max: 300,
-    timeWindow: '1 minute',
-    // El endpoint público lo pide cada página que abre cualquier visitante: no
-    // tiene sentido castigarlo con el mismo cupo que un intento de login.
-    allowList: (request) => request.url.startsWith('/api/public/'),
+    max: config.rateLimit.adminRead.max,
+    timeWindow: config.rateLimit.adminRead.timeWindow,
+    keyGenerator: getClientIp,
+    // /api/public/* usa su propio Token Bucket en routes/public.routes.js (después
+    // de CORS). /health queda libre para chequeos de Caddy/systemd.
+    allowList: (request) => {
+      const pathname = request.url.split('?')[0];
+      return pathname.startsWith('/api/public/') || pathname === '/health';
+    },
     errorResponseBuilder: () => ({
+      statusCode: 429,
       error: 'demasiadas_peticiones',
       message: 'Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.'
     })
