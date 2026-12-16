@@ -27,8 +27,8 @@ cp .env.example .env      # y completar los valores (ver abajo)
 npm run dev
 ```
 
-- Panel: <http://localhost:3000/admin/>
-- API pública: <http://localhost:3000/api/public/site-config>
+- Panel: <http://localhost:3001/admin/>
+- API pública: <http://localhost:3001/api/public/site-config>
 
 Para ver el sitio, sírvelo con un servidor estático desde `../coyote-s-house`:
 
@@ -38,7 +38,7 @@ python -m http.server 5500      # o Live Server de VS Code en el puerto 5500
 ```
 
 y abre <http://localhost:5500/>. En `localhost` el sitio pide los datos a
-`http://localhost:3000` (ver `API_BASE` en `js/lib/site-config.js`). Evita servidores que
+`http://localhost:3001` (ver `API_BASE` en `js/lib/site-config.js`). Evita servidores que
 reescriben las URLs sin `.html` (como `npx serve` con su configuración por defecto): la
 navegación del sitio se guía por el nombre del archivo.
 
@@ -86,9 +86,9 @@ No se guardan contraseñas: Google es el único proveedor de identidad. Pasos, u
    - No hace falta publicar la app ni pasar verificación: con los usuarios de prueba basta.
 3. **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**
    - Tipo: **Aplicación web**.
-   - *Orígenes autorizados de JavaScript*: `http://localhost:3000`
+   - *Orígenes autorizados de JavaScript*: `http://localhost:3001`
    - *URI de redirección autorizados*:
-     - `http://localhost:3000/auth/google/callback`
+     - `http://localhost:3001/auth/google/callback`
      - y, al desplegar, `https://TU-DOMINIO/auth/google/callback`
 4. Copia el **ID de cliente** y el **secreto** al archivo `.env`.
 
@@ -108,7 +108,7 @@ se corta de inmediato sin esperar a que expire la sesión.
 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
-| `PORT` / `HOST` | no | Puerto y dirección de escucha (3000 / 0.0.0.0). |
+| `PORT` / `HOST` | no | Puerto y dirección de escucha (3001 / 0.0.0.0). |
 | `NODE_ENV` | no | `production` activa HSTS y cookies `Secure`. |
 | `PUBLIC_BASE_URL` | sí | URL pública del backend. Debe calzar con Google. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | sí (en producción) | Credenciales OAuth. |

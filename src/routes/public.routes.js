@@ -23,7 +23,7 @@ import { buildPublicConfig } from '../lib/public-config.js';
 
 export default async function publicRoutes(fastify) {
   // CORS abierto, pero acotado a este ámbito: en desarrollo el sitio se sirve
-  // desde otro puerto (por ejemplo localhost:5500) y pide los datos a :3000. En
+  // desde otro puerto (por ejemplo localhost:5500) y pide los datos a :3001. En
   // la VM nginx deja sitio y API bajo el mismo origen. Es seguro porque aquí
   // solo se lee información que ya es pública y no se aceptan cookies.
   await fastify.register(cors, {

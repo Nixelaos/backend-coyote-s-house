@@ -25,13 +25,13 @@ function parseList(value) {
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProduction = NODE_ENV === 'production';
 
-const publicBaseUrl = (process.env.PUBLIC_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const publicBaseUrl = (process.env.PUBLIC_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
 const config = {
   nodeEnv: NODE_ENV,
   isProduction,
 
-  port: Number.parseInt(process.env.PORT || '3000', 10),
+  port: Number.parseInt(process.env.PORT || '3001', 10),
   host: process.env.HOST || '0.0.0.0',
   publicBaseUrl,
 
