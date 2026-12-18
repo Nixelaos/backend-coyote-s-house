@@ -2,6 +2,7 @@ services:
   backend:
     container_name: coyotes-house-backend
     build: .
+    user: "998:998"
     restart: unless-stopped
 
     # Límites de recursos (cgroups en Linux): techo máximo, no reserva en reposo.
@@ -12,9 +13,9 @@ services:
     ports:
       - "127.0.0.1:3001:3001"
 
-    # Archivo .env con tus secretos en la VM Linux (ej: /etc/coyote/.env o ./.env)
+    # Archivo .env con tus secretos en la VM Linux.
     env_file:
-      - escribir-la-ruta-linux/.env
+      - /etc/coyote/backend.env
 
     # Se fijan aquí para asegurar que dentro del contenedor siempre coincidan
     # con el puerto expuesto y el volumen /data (sobrescriben el .env si difieren).
@@ -24,11 +25,10 @@ services:
       PORT: 3001
       DATA_DIR: /data
 
-    # Carpeta en la VM Linux donde viven schedule.json y banner.json (ej: /var/lib/coyote:/data).
-    # Debe tener permisos de escritura para el usuario node (UID 1000):
-    #   sudo chown -R 1000:1000 /tu/ruta/de/datos
+    # Carpeta en la VM Linux donde viven schedule.json y banner.json.
+    # Pertenece a coyote-api:coyote-api (UID/GID 998:998), el mismo UID/GID con el que corre el contenedor.
     volumes:
-      - escribir-la-ruta-linux:/data
+      - /var/lib/coyote:/data
 
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
